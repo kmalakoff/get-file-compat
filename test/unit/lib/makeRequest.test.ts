@@ -18,6 +18,7 @@ describe('makeRequest', () => {
         // never respond
       });
       listen(server, (url) => {
+        // Tests makeRequest's timeout option contract (ETIMEDOUT after the configured ms).
         makeRequest(url, { timeout: 50 }, (err) => {
           server.close();
           assert.ok(err);

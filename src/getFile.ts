@@ -19,12 +19,28 @@ const noHTTPS = major === 0;
 const __dirname = path.dirname(typeof __filename !== 'undefined' && __filename !== global.__filename ? __filename : url.fileURLToPath(import.meta.url));
 const workerPath = path.join(__dirname, '..', 'cjs', 'getFile.js');
 
+const ABORTED_ERROR = 'Response aborted before the download completed';
+
 function run(endpoint: string, dest: string, options: GetFileOptions, callback: GetFileCallback) {
   makeRequest(endpoint, { timeout: options.timeout }, (err, res) => {
     if (err) return callback(err);
     if (!res) return callback(new Error('No response'));
+
+    // Track a cut-off while mkdirp is in flight so a fast drop before pump attaches does not hang.
+    let aborted = Boolean((res as { aborted?: boolean }).aborted || ((res as { destroyed?: boolean }).destroyed && !res.complete));
+    const onEarlyAbort = () => {
+      if (!res.complete) aborted = true;
+    };
+    res.on('aborted', onEarlyAbort);
+    res.on('close', onEarlyAbort);
+    res.on('error', onEarlyAbort);
+
     mkdirp(path.dirname(dest), (err: Error | null) => {
+      res.removeListener('aborted', onEarlyAbort);
+      res.removeListener('close', onEarlyAbort);
+      res.removeListener('error', onEarlyAbort);
       if (err && (err as NodeJS.ErrnoException).code !== 'EEXIST') return callback(err);
+      if (aborted) return callback(new Error(ABORTED_ERROR));
 
       // write to a temporary name so a cut-off download never leaves a partial file at dest
       const tempPath = tempSuffix(dest);
@@ -43,7 +59,7 @@ function run(endpoint: string, dest: string, options: GetFileOptions, callback: 
         if (finished || res.complete) return; // complete: the whole body arrived before the socket closed
         const ws = writeStream as fs.WriteStream & { destroy?: () => void };
         ws.destroy ? ws.destroy() : ws.end();
-        finish(new Error('Response aborted before the download completed'));
+        finish(new Error(ABORTED_ERROR));
       });
       pump(res, writeStream, finish);
     });

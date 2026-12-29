@@ -1,8 +1,8 @@
 import assert from 'assert';
 import { getContent } from 'get-file-compat';
-import * as http from 'http';
 import Pinkie from 'pinkie-promise';
 import { bufferFrom } from '../../src/compat.ts';
+import { startServer, type TestServer } from '../lib/server.ts';
 
 describe('getContent', () => {
   (() => {
@@ -178,36 +178,28 @@ describe('getContent', () => {
     });
   });
 
-  // node 0.x runs getContent in a blocking child process, so a server in this same process can never answer
-  const major = +process.versions.node.split('.')[0];
-  (major === 0 ? describe.skip : describe)('local server', () => {
+  describe('local server', () => {
     const BODY = new Array(1001).join('0123456789');
     const CUT_OFF = 'Response aborted before the download completed';
-    let server: http.Server;
+    let server: TestServer;
     let base: string;
 
     before((done) => {
-      server = http.createServer((req, res) => {
-        if (req.url === '/full') {
-          res.writeHead(200, { 'Content-Length': BODY.length });
-          return res.end(BODY);
-        }
-        if (req.url === '/missing') {
-          res.writeHead(404, { 'Content-Length': 9 });
-          return res.end('not found');
-        }
-        // promise more than is sent, then drop the socket mid-body
-        res.writeHead(200, { 'Content-Length': BODY.length });
-        res.write(BODY.slice(0, 100), () => req.socket.destroy());
-      });
-      server.listen(0, '127.0.0.1', () => {
-        base = `http://127.0.0.1:${(server.address() as { port: number }).port}`;
+      const routes = {
+        '/full': { headers: { 'Content-Length': String(BODY.length) }, body: BODY },
+        '/missing': { status: 404, headers: { 'Content-Length': '9' }, body: 'not found' },
+        '*': { cutAfter: 100, body: BODY },
+      };
+      startServer(routes, (err, started) => {
+        if (err || !started) return done(err || new Error('no server'));
+        server = started;
+        base = started.url('');
         done();
       });
     });
 
     after((done) => {
-      server.close(() => done());
+      server.stop(done);
     });
 
     it('full body: Buffer', async () => {

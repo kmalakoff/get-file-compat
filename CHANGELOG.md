@@ -2,6 +2,12 @@
 
 All notable changes to get-file-compat are documented here.
 
+## [2.4.10] - 2026-12-29
+
+### Fixed
+
+- getFile no longer hangs when the connection drops right after the response starts.
+
 ## [2.4.9] - 2026-12-29
 
 ### Fixed

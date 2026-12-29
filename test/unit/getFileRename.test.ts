@@ -2,42 +2,33 @@ import assert from 'assert';
 import * as fs from 'fs';
 import { safeRmSync } from 'fs-remove-compat';
 import get from 'get-file-compat';
-import * as http from 'http';
 import mkdirp from 'mkdirp-classic';
 import * as path from 'path';
 import * as url from 'url';
+
+import { startServer, type TestServer } from '../lib/server.ts';
 
 const __dirname = path.dirname(typeof __filename !== 'undefined' ? __filename : url.fileURLToPath(import.meta.url));
 const TEMP_DIR = path.join(__dirname, '..', '..', '.tmp', 'rename');
 const BODY = new Array(1001).join('0123456789');
 
-// node 0.x runs getFile in a blocking child process, so a server in this same process can never answer
-const major = +process.versions.node.split('.')[0];
-(major === 0 ? describe.skip : describe)('getFile temporary name then rename', () => {
-  let server: http.Server;
+describe('getFile temporary name then rename', () => {
+  let server: TestServer;
   let port: number;
 
   before((done) => {
     safeRmSync(TEMP_DIR);
     mkdirp.sync(TEMP_DIR);
-    server = http.createServer((req, res) => {
-      if (req.url === '/full') {
-        res.writeHead(200, { 'Content-Length': BODY.length });
-        return res.end(BODY);
-      }
-      // promise more than is sent, then drop the socket mid-body
-      res.writeHead(200, { 'Content-Length': BODY.length });
-      res.write(BODY.slice(0, 100));
-      setTimeout(() => req.socket.destroy(), 50);
-    });
-    server.listen(0, '127.0.0.1', () => {
-      port = (server.address() as { port: number }).port;
+    startServer({ '/full': { headers: { 'Content-Length': String(BODY.length) }, body: BODY }, '*': { cutAfter: 100, body: BODY } }, (err, started) => {
+      if (err || !started) return done(err || new Error('no server'));
+      server = started;
+      port = started.port;
       done();
     });
   });
 
   after((done) => {
-    server.close(() => done());
+    server.stop(done);
   });
 
   function folder(name: string): string {
