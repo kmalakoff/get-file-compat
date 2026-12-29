@@ -8,7 +8,9 @@ import type { HeadCallback, HeadOptions, HeadResponse } from './types.ts';
 // node 0.x does not support https or has untrusted certs
 const major = +process.versions.node.split('.')[0];
 const noHTTPS = major === 0;
-const __dirname = path.dirname(typeof __filename === 'undefined' ? url.fileURLToPath(import.meta.url) : __filename);
+// `node -e`, `node -p` and stdin scripts define require and __filename as globals, so a typeof check alone
+// sends the ESM build down the CJS branch there; only the CJS build has module-scoped bindings that differ from the globals.
+const __dirname = path.dirname(typeof __filename !== 'undefined' && __filename !== global.__filename ? __filename : url.fileURLToPath(import.meta.url));
 const workerPath = path.join(__dirname, '..', 'cjs', 'head.js');
 
 function run(endpoint: string, options: HeadOptions, callback: HeadCallback) {
