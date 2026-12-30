@@ -1,6 +1,6 @@
 import assert from 'assert';
 import { createServer } from 'http';
-import makeRequest from '../../../src/lib/makeRequest.ts';
+import makeRequest from '../../../src/lib/make-request.ts';
 
 // A real local server that never responds triggers the same request 'timeout' event
 // nodejs.org would on a slow connection, with none of the flakiness of a live host.

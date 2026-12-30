@@ -2,6 +2,12 @@
 
 All notable changes to get-file-compat are documented here.
 
+## [2.4.11] - 2026-12-29
+
+### Fixed
+
+- A URL with user:password now sends Basic authorization instead of failing to resolve the host.
+
 ## [2.4.10] - 2026-12-29
 
 ### Fixed
@@ -25,3 +31,9 @@ All notable changes to get-file-compat are documented here.
 ### Changed
 
 - The final rename of a downloaded file into place is done by the `staged-cache` package (now a dependency). A refused rename still counts as a lost race only when a file is at the destination, and the temporary file is still removed on every outcome.
+
+## [2.4.4] - 2026-11-16
+
+### Fixed
+
+- `getFile` downloads to a temporary name and renames it into place when complete. A cut-off download is now an error and leaves no partial file at the destination.

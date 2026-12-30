@@ -7,7 +7,7 @@ import pump from 'pump';
 import { renameInto } from 'staged-cache';
 import tempSuffix from 'temp-suffix';
 import url from 'url';
-import makeRequest from './lib/makeRequest.ts';
+import makeRequest from './lib/make-request.ts';
 
 import type { GetFileCallback, GetFileOptions, GetFileResult } from './types.ts';
 
@@ -17,7 +17,7 @@ const noHTTPS = major === 0;
 // `node -e`, `node -p` and stdin scripts define require and __filename as globals, so a typeof check alone
 // sends the ESM build down the CJS branch there; only the CJS build has module-scoped bindings that differ from the globals.
 const __dirname = path.dirname(typeof __filename !== 'undefined' && __filename !== global.__filename ? __filename : url.fileURLToPath(import.meta.url));
-const workerPath = path.join(__dirname, '..', 'cjs', 'getFile.js');
+const workerPath = path.join(__dirname, '..', 'cjs', 'get-file.js');
 
 const ABORTED_ERROR = 'Response aborted before the download completed';
 
@@ -57,8 +57,7 @@ function run(endpoint: string, dest: string, options: GetFileOptions, callback: 
       };
       res.on('aborted', () => {
         if (finished || res.complete) return; // complete: the whole body arrived before the socket closed
-        const ws = writeStream as fs.WriteStream & { destroy?: () => void };
-        ws.destroy ? ws.destroy() : ws.end();
+        writeStream.destroy();
         finish(new Error(ABORTED_ERROR));
       });
       pump(res, writeStream, finish);

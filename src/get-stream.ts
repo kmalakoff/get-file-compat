@@ -1,7 +1,7 @@
 import type { Readable } from 'stream';
 import { readableFrom } from './compat.ts';
-import getContent from './getContent.ts';
-import makeRequest from './lib/makeRequest.ts';
+import getContent from './get-content.ts';
+import makeRequest from './lib/make-request.ts';
 
 // node 0.x does not support https or has untrusted certs
 const major = +process.versions.node.split('.')[0];

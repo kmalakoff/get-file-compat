@@ -27,11 +27,14 @@ export default function makeRequest(endpoint: string, optionsOrCallback: Request
 
   // Split a trailing numeric port off the authority; a bare colon elsewhere (an IPv6 literal)
   // is out of scope since this package only ever targets named hosts.
-  const portMatch = /^(.*):(\d+)$/.exec(authority);
-  const host = portMatch ? portMatch[1] : authority;
+  const at = /^([^@]*)@/.exec(authority);
+  const hostPort = authority.replace(/^[^@]*@/, '');
+  const portMatch = /^(.*):(\d+)$/.exec(hostPort);
+  const host = portMatch ? portMatch[1] : hostPort;
   const secure = protocol === 'https:';
   const method = options.method || 'GET';
-  const requestOptions = { host, path: pathname, port: portMatch ? +portMatch[2] : secure ? 443 : 80, method };
+  const requestOptions: http.RequestOptions = { host, path: pathname, port: portMatch ? +portMatch[2] : secure ? 443 : 80, method };
+  if (at) requestOptions.auth = decodeURIComponent(at[1]);
   const req = secure ? https.request(requestOptions) : http.request(requestOptions);
 
   let called = false;

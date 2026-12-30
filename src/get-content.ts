@@ -3,7 +3,7 @@ import oo from 'on-one';
 import path from 'path';
 import url from 'url';
 import { bufferFrom } from './compat.ts';
-import makeRequest from './lib/makeRequest.ts';
+import makeRequest from './lib/make-request.ts';
 
 import type { GetContentCallback, GetContentOptions, GetContentResult } from './types.ts';
 
@@ -13,7 +13,7 @@ const noHTTPS = major === 0;
 // `node -e`, `node -p` and stdin scripts define require and __filename as globals, so a typeof check alone
 // sends the ESM build down the CJS branch there; only the CJS build has module-scoped bindings that differ from the globals.
 const __dirname = path.dirname(typeof __filename !== 'undefined' && __filename !== global.__filename ? __filename : url.fileURLToPath(import.meta.url));
-const workerPath = path.join(__dirname, '..', 'cjs', 'getContent.js');
+const workerPath = path.join(__dirname, '..', 'cjs', 'get-content.js');
 
 function run(endpoint: string, encoding: BufferEncoding | null, options: GetContentOptions, callback: GetContentCallback<Buffer | string>) {
   makeRequest(endpoint, { timeout: options.timeout }, (err, res) => {

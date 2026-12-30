@@ -1,7 +1,7 @@
 import { bind } from 'node-version-call-local';
 import path from 'path';
 import url from 'url';
-import makeRequest from './lib/makeRequest.ts';
+import makeRequest from './lib/make-request.ts';
 
 import type { HeadCallback, HeadOptions, HeadResponse } from './types.ts';
 
